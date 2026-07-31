@@ -1,6 +1,6 @@
 # HostnameForensics
 
-![Version](https://img.shields.io/badge/version-0.1.0-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
+![Version](https://img.shields.io/badge/version-0.1.1-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 
 Find **how, when, and by what/whom** a Windows PC's hostname was changed — and collect the raw logs into a single zip for offline review.
 
@@ -35,7 +35,7 @@ powershell -ExecutionPolicy Bypass -File .\Invoke-HostnameForensics.ps1
 .\Invoke-HostnameForensics.ps1 -NoZip                   # skip the evidence zip
 ```
 
-Output: console report + `HostnameForensics-Report.txt` / `.json` / `.html` (dark theme) + `Evidence\` + `<folder>.zip`.
+Output goes to the **Desktop** by default (`HostnameForensics_<PC>_<timestamp>\` + the zip right beside it) — safe even for elevated right-click runs that start in System32. Contents: console report + `HostnameForensics-Report.txt` / `.json` / `.html` (dark theme) + `Evidence\`.
 
 ## Notes
 

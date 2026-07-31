@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    HostnameForensics v0.1.0 - Determine how, when, and by what/whom this
+    HostnameForensics v0.1.1 - Determine how, when, and by what/whom this
     Windows PC's hostname was changed.
 
 .DESCRIPTION
@@ -30,7 +30,8 @@
     Makes NO changes to the system other than writing its own output folder.
 
 .PARAMETER OutputDir
-    Where to write reports + evidence. Default: .\HostnameForensics_<PC>_<timestamp>
+    Where to write reports + evidence. Default: Desktop\HostnameForensics_<PC>_<timestamp>
+    (the zip is written alongside it, i.e. straight onto the Desktop)
 
 .PARAMETER DaysBack
     How far back to search event logs. Default 730 (renames are rare; logs roll).
@@ -43,7 +44,7 @@
     Run from an ELEVATED prompt for full results (Security log needs admin).
 
 .NOTES
-    Version : 0.1.0
+    Version : 0.1.1
     Requires: Windows 10/11, PowerShell 5.1+ (7.x fine). Admin strongly
               recommended: without it the Security log, NetSetup.LOG and the
               .evtx exports are unavailable.
@@ -55,13 +56,20 @@ param(
     [switch]$NoZip
 )
 
-$Script:Version = '0.1.0'
+$Script:Version = '0.1.1'
 $ErrorActionPreference = 'Continue'
 $since = (Get-Date).AddDays(-$DaysBack)
 
 # ---------------------------------------------------------------- output setup
 $stamp = Get-Date -Format 'yyyyMMdd_HHmmss'
-if (-not $OutputDir) { $OutputDir = Join-Path (Get-Location) "HostnameForensics_${env:COMPUTERNAME}_$stamp" }
+if (-not $OutputDir) {
+    # Default to the user's Desktop - NOT the current directory. Elevated
+    # right-click runs start in C:\Windows\System32 and the output/zip would
+    # otherwise land there. GetFolderPath honors OneDrive-redirected Desktops.
+    $desktop = [Environment]::GetFolderPath('Desktop')
+    if (-not $desktop -or -not (Test-Path $desktop)) { $desktop = Join-Path $env:USERPROFILE 'Desktop' }
+    $OutputDir = Join-Path $desktop "HostnameForensics_${env:COMPUTERNAME}_$stamp"
+}
 $evidenceDir = Join-Path $OutputDir 'Evidence'
 New-Item -ItemType Directory -Force -Path $OutputDir, $evidenceDir | Out-Null
 
