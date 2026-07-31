@@ -1,0 +1,10 @@
+# Claude/Codex working files
+CLAUDE.md
+CODEX_CHANGELOG.md
+.claude/
+
+# Script output (never commit collected evidence)
+HostnameForensics_*/
+HostnameForensics_*.zip
+*.evtx
+Evidence/
