@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    HostnameForensics v0.1.1 - Determine how, when, and by what/whom this
+    HostnameForensics v0.1.2 - Determine how, when, and by what/whom this
     Windows PC's hostname was changed.
 
 .DESCRIPTION
@@ -44,7 +44,7 @@
     Run from an ELEVATED prompt for full results (Security log needs admin).
 
 .NOTES
-    Version : 0.1.1
+    Version : 0.1.2
     Requires: Windows 10/11, PowerShell 5.1+ (7.x fine). Admin strongly
               recommended: without it the Security log, NetSetup.LOG and the
               .evtx exports are unavailable.
@@ -56,7 +56,7 @@ param(
     [switch]$NoZip
 )
 
-$Script:Version = '0.1.1'
+$Script:Version = '0.1.2'
 $ErrorActionPreference = 'Continue'
 $since = (Get-Date).AddDays(-$DaysBack)
 
@@ -321,8 +321,12 @@ foreach ($f in $pantherFiles) {
     try {
         $m = Select-String -Path $f -Pattern '<ComputerName>|ComputerName\s*=' -ErrorAction Stop | Select-Object -First 5
         foreach ($h in $m) {
-            $R.PantherClues += [ordered]@{ File=$f; Line=$h.Line.Trim() }
-            Say ("  {0}: {1}" -f (Split-Path $f -Leaf), $h.Line.Trim()) 'Yellow'
+            # An unattend/answer file DIRECTIVE (<ComputerName>) proves imaging set
+            # the name; a setupact.log 'ComputerName=' line merely records the name
+            # setup saw/migrated - very different evidentiary weight.
+            $clueType = if ($f -match 'unattend' -and $h.Line -match '<ComputerName>') { 'AnswerFile' } else { 'SetupLog' }
+            $R.PantherClues += [ordered]@{ File=$f; Type=$clueType; Line=$h.Line.Trim() }
+            Say ("  [{0}] {1}: {2}" -f $clueType, (Split-Path $f -Leaf), $h.Line.Trim()) 'Yellow'
         }
     } catch {}
 }
@@ -356,7 +360,8 @@ if ($R.ProcessClues | Where-Object Process -match 'netdom|wmic')                
 if ($R.ProcessClues | Where-Object Process -match 'powershell|pwsh')               { $verdict.Add('PowerShell ran at change time -> possible Rename-Computer (script/remote).') }
 if ($R.MdmEvents)      { $verdict.Add('MDM (Intune) activity references the computer name -> rename may have been pushed by MDM policy (Accounts CSP).') }
 if ($R.ProvEvents)     { $verdict.Add('A provisioning package (PPKG) set/referenced ComputerName -> rename applied by provisioning.') }
-if ($R.PantherClues)   { $verdict.Add('An unattend/answer file specifies ComputerName -> name was set during OOBE/sysprep imaging, not by a user.') }
+if ($R.PantherClues | Where-Object Type -eq 'AnswerFile') { $verdict.Add('An unattend/answer file DIRECTIVE sets ComputerName -> name was set during OOBE/sysprep imaging, not by a user.') }
+elseif ($R.PantherClues) { $verdict.Add('Windows setup/migration logs reference the computer name (an upgrade/reset saw and MIGRATED the existing name - it did not change it). Note: upgrades reset the event logs, so evidence older than the setupact.log dates was destroyed then.') }
 if ($R.NetSetupLog | Where-Object { $_ -match 'Rename|DoDomainJoin' }) { $verdict.Add('NetSetup.LOG records rename/domain-join API activity (NetpChangeMachineName etc.) with timestamps - see section 6.') }
 if ($R.AccountRename)  { $verdict.Add('Security 4781 shows the domain computer ACCOUNT was renamed - includes the account that performed it.') }
 if (-not $verdict) {
@@ -456,3 +461,4 @@ if (-not $NoZip) {
 
 Say ''
 Say 'Done. Read-only run - nothing on the system was modified.' 'Green'
+

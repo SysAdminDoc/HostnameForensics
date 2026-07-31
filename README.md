@@ -1,6 +1,6 @@
 # HostnameForensics
 
-![Version](https://img.shields.io/badge/version-0.1.1-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
+![Version](https://img.shields.io/badge/version-0.1.2-blue) ![License](https://img.shields.io/badge/license-MIT-green) ![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D4)
 
 Find **how, when, and by what/whom** a Windows PC's hostname was changed — and collect the raw logs into a single zip for offline review.
 
@@ -47,3 +47,4 @@ Output goes to the **Desktop** by default (`HostnameForensics_<PC>_<timestamp>\`
 ## License
 
 MIT
+
